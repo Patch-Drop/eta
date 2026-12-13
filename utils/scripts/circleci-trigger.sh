@@ -10,12 +10,16 @@ if [ "$_circle_token" == "" ]; then
   exit 0
 fi
 
-trigger_build_url=https://circleci.com/api/v1.1/project/github/${_project}/tree/${_branch}?circle-token=${_circle_token}
+# Convert _project from "org/repo" to "gh/org/repo" for GitHub projects.
+_project_slug="gh/${_project}"
 
+# TODO: The old script uses build_parameters but v2 parameters must be declared in config.yml and are not the same.
+# Minimal change here to keep existing parameters in the payload.
 post_data=$(cat <<EOF
 {
-  "build_parameters": {
-    "TRIGGERED_BUILD": "true",
+  "branch": "${_branch}",
+  "parameters": {
+    "TRIGGERED_BUILD": true,
     "ETA_BRANCH": "$4",
     "ETA_TAG": "$5",
     "ETA_PR": "$6"
@@ -25,7 +29,8 @@ EOF
 )
 
 curl \
---header "Accept: application/json" \
---header "Content-Type: application/json" \
---data "${post_data}" \
---request POST ${trigger_build_url}
+  --header "Accept: application/json" \
+  --header "Content-Type: application/json" \
+  --header "Circle-Token: ${_circle_token}" \
+  --data "${post_data}" \
+  --request POST https://circleci.com/api/v2/project/${_project_slug}/pipeline
